@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beispielunternehmen</title>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header class="kopf">
+    <div class="rahmen kopf-innen">
+      <a href="#oben" class="logo" id="logo"></a>
+      <nav>
+        <a href="#leistungen">Leistungen</a>
+        <a href="#ueber-uns">Über uns</a>
+        <a href="#kontakt">Kontakt</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="oben">
+    <section class="held">
+      <div class="rahmen">
+        <h1 id="slogan"></h1>
+        <p id="einleitung"></p>
+        <a class="knopf" href="#kontakt" id="knopf"></a>
+      </div>
+    </section>
+
+    <section id="leistungen" class="bereich">
+      <div class="rahmen">
+        <h2>Was wir für Sie tun</h2>
+        <div class="karten" id="karten"></div>
+      </div>
+    </section>
+
+    <section id="ueber-uns" class="bereich hell">
+      <div class="rahmen schmal">
+        <h2>Über uns</h2>
+        <div id="ueber-text"></div>
+      </div>
+    </section>
+
+    <section id="kontakt" class="bereich">
+      <div class="rahmen schmal">
+        <h2>Kontakt</h2>
+        <div id="kontakt-text" class="kontakt"></div>
+      </div>
+    </section>
+
+    <section id="impressum" class="bereich hell klein">
+      <div class="rahmen schmal">
+        <h2>Impressum</h2>
+        <div id="impressum-text"></div>
+      </div>
+    </section>
+
+    <section id="datenschutz" class="bereich klein">
+      <div class="rahmen schmal">
+        <h2>Datenschutz</h2>
+        <p id="datenschutz-text"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="fuss">
+    <div class="rahmen">
+      <span id="fuss-name"></span>
+      <span><a href="#impressum">Impressum</a> · <a href="#datenschutz">Datenschutz</a></span>
+    </div>
+  </footer>
+
+  <script src="inhalt.js"></script>
+  <script src="seite.js"></script>
+</body>
+</html>
