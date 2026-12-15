@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content-Recycler</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d2433;--muted:#667085;--line:#e3e1db;--accent:#1f4e79;--accent2:#173c5c;--ok:#2e7d32;--warn:#b26a00;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d222a;--ink:#eceff4;--muted:#9aa4b2;--line:#2c333d;--accent:#6fa8dc;--accent2:#8bbbe8;--ok:#6fcf74;--warn:#f0b050;--err:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 24px}
+label{display:block;font-weight:600;margin:18px 0 6px}
+input[type=text],input[type=password],textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+textarea{min-height:200px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.or{text-align:center;color:var(--muted);margin:14px 0 0;font-size:15px}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+button{font:inherit;cursor:pointer;border-radius:10px}
+#go{margin-top:22px;background:var(--accent);color:#fff;border:0;padding:14px 26px;font-weight:600;font-size:18px}
+#go:hover{background:var(--accent2)}
+#go:disabled{opacity:.6;cursor:wait}
+#code-row{display:none}
+.msg{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.msg.err{border-color:var(--err);color:var(--err)}
+#results{margin-top:28px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h2{font-size:18px;margin:0 0 4px}
+.subject{font-weight:600;margin:10px 0 0}
+.subject span{color:var(--muted);font-weight:400}
+.body{white-space:pre-wrap;margin:10px 0 0;overflow-wrap:anywhere}
+.notice{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:rgba(178,106,0,.12);color:var(--warn);font-size:15px}
+.checks{list-style:none;margin:14px 0 0;padding:0;font-size:14px;color:var(--muted)}
+.checks li{display:flex;gap:8px}
+.checks .ok::before{content:"✓";color:var(--ok);font-weight:700}
+.checks .bad::before{content:"!";color:var(--warn);font-weight:700;width:.7em;text-align:center}
+.checks .bad{color:var(--warn)}
+.copy{margin-top:14px;background:transparent;color:var(--accent);border:1px solid var(--accent);padding:7px 16px;font-size:15px}
+.copy:hover{background:var(--accent);color:#fff}
+.status{color:var(--muted);font-size:14px;margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Content-Recycler</h1>
+<p class="lead">Aus einem Artikel entstehen ein LinkedIn-Post, ein Newsletter-Teaser, ein Instagram-Text und drei Slogans.</p>
+
+<label for="url">Web-Adresse des Artikels</label>
+<input type="text" id="url" placeholder="https://www.beispiel.de/mein-artikel" autocomplete="off" inputmode="url">
+<p class="hint">Wenn die Seite nicht gelesen werden kann, kopieren Sie den Artikeltext in das Feld darunter.</p>
+
+<p class="or">oder</p>
+
+<label for="txt">Artikeltext einfügen</label>
+<textarea id="txt" placeholder="Hier den Text des Artikels einfügen"></textarea>
+<p class="hint">Sind beide Felder gefüllt, gilt der eingefügte Text.</p>
+
+<div id="code-row">
+  <label for="code">Zugangscode</label>
+  <input type="password" id="code" autocomplete="current-password">
+</div>
+
+<button id="go" type="button">Texte erzeugen</button>
+<div id="info" aria-live="polite"></div>
+<div id="results"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const go = $('go'), info = $('info'), results = $('results');
+
+fetch('/api/config').then(r => r.json()).then(c => { if (c.needsCode) { $('code-row').style.display = 'block'; $('code').value = localStorage.getItem('cr-code') || ''; } }).catch(() => {});
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function message(text, isErr) { info.replaceChildren(); if (text) info.append(el('div', 'msg' + (isErr ? ' err' : ''), text)); }
+
+function renderCard(c) {
+  const card = el('section', 'card');
+  card.append(el('h2', '', c.title));
+  if (c.subject) { const s = el('p', 'subject'); s.append(el('span', '', 'Betreff: '), document.createTextNode(c.subject)); card.append(s); }
+  if (c.notice) card.append(el('p', 'notice', c.notice));
+  card.append(el('p', 'body', c.text));
+  const ul = el('ul', 'checks');
+  for (const k of c.checks) ul.append(el('li', k.ok ? 'ok' : 'bad', ' ' + k.text));
+  card.append(ul);
+  const btn = el('button', 'copy', 'Kopieren'); btn.type = 'button';
+  btn.addEventListener('click', async () => {
+    const full = c.subject ? 'Betreff: ' + c.subject + '\n\n' + c.text : c.text;
+    try { await navigator.clipboard.writeText(full); }
+    catch { const t = document.createElement('textarea'); t.value = full; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+    btn.textContent = 'Kopiert ✓'; setTimeout(() => { btn.textContent = 'Kopieren'; }, 2000);
+  });
+  card.append(btn);
+  return card;
+}
+
+go.addEventListener('click', async () => {
+  const url = $('url').value.trim(), text = $('txt').value.trim(), code = $('code').value;
+  if (!url && !text) { message('Bitte geben Sie eine Web-Adresse ein oder fügen Sie einen Text ein.', true); return; }
+  go.disabled = true; go.textContent = 'Texte werden erzeugt …'; results.replaceChildren();
+  message(url && !text ? 'Der Artikel wird gelesen und die Texte werden geschrieben. Das dauert etwa eine halbe Minute.' : 'Die Texte werden geschrieben. Das dauert etwa eine halbe Minute.');
+  try {
+    const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: text ? '' : url, text, code }) });
+    let data = {}; try { data = await res.json(); } catch {}
+    if (!res.ok) { message(data.error || 'Es ist ein Fehler aufgetreten. Bitte versuchen Sie es noch einmal.', true); return; }
+    if (code) localStorage.setItem('cr-code', code);
+    message(data.warnings ? 'Fertig. Bei einigen Punkten (mit Ausrufezeichen) lohnt ein prüfender Blick. Sie können auch noch einmal auf „Texte erzeugen“ drücken.' : '');
+    for (const c of data.cards) results.append(renderCard(c));
+    results.firstChild && results.firstChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch { message('Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal.', true); }
+  finally { go.disabled = false; go.textContent = 'Texte erzeugen'; }
+});
+</script>
+</body>
+</html>
