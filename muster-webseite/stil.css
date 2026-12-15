@@ -1,0 +1,28 @@
+:root { --dunkel:#1f2a37; --akzent:#1d5fa8; --hell:#f3f6f9; --text:#2b3440; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--text); line-height:1.65; font-size:1.05rem; }
+.rahmen { max-width:1040px; margin:0 auto; padding:0 1.25rem; }
+.schmal { max-width:720px; }
+.kopf { position:sticky; top:0; background:#fff; border-bottom:1px solid #e3e8ee; z-index:10; }
+.kopf-innen { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:60px; flex-wrap:wrap; }
+.logo { font-weight:700; font-size:1.2rem; color:var(--dunkel); text-decoration:none; }
+nav a { margin-left:1.2rem; color:var(--text); text-decoration:none; }
+nav a:hover { color:var(--akzent); }
+.held { background:var(--dunkel); color:#fff; padding:5rem 0; }
+.held h1 { font-size:clamp(1.8rem,5vw,2.8rem); line-height:1.2; margin:0 0 1rem; max-width:20ch; }
+.held p { max-width:60ch; font-size:1.15rem; opacity:.9; margin:0 0 2rem; }
+.knopf { display:inline-block; background:var(--akzent); color:#fff; padding:.8rem 1.6rem; border-radius:6px; text-decoration:none; font-weight:600; }
+.knopf:hover { background:#174d8a; }
+.bereich { padding:4rem 0; }
+.bereich.klein { padding:2.5rem 0; font-size:.95rem; }
+.hell { background:var(--hell); }
+h2 { font-size:1.7rem; margin:0 0 1.5rem; color:var(--dunkel); }
+.karten { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1.25rem; }
+.karte { background:#fff; border:1px solid #e3e8ee; border-radius:8px; padding:1.5rem; }
+.karte h3 { margin:0 0 .5rem; color:var(--akzent); }
+.karte p { margin:0; }
+.kontakt p { margin:0 0 .8rem; }
+.fuss { background:var(--dunkel); color:#cfd6df; padding:1.5rem 0; font-size:.9rem; }
+.fuss .rahmen { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+.fuss a { color:#fff; }
