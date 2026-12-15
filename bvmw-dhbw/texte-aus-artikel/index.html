@@ -67,10 +67,12 @@ const CHANNELS=[
 ];
 const STYLE=`Sprache: Deutsch. Klar, sachlich, für jeden verständlich. Kurze Sätze, wenig Fachbegriffe. Keine Gegenüberstellungen nach dem Muster "nicht ..., sondern ..." oder "nicht nur ..., sondern auch ...". Keine Floskeln, keine erfundenen Zahlen oder Zitate. Nutze nur Fakten aus dem Artikel. Erfinde keine Zahlen: Jede Zahl im Text muss wörtlich im Artikel stehen. Gib ausschließlich den fertigen Text aus, ohne Einleitung und ohne Erklärung.`;
 const PROFILE=`FIRMENPROFIL (gilt für jeden Text):
-Firma: Musterwerk Antriebstechnik GmbH.
+Firma: Musterwerk Antriebstechnik GmbH, Rhein-Neckar-Region, 85 Mitarbeitende.
+Angebot: Sonderantriebe und Getriebe für Maschinenbauer, Wartung und Ersatzteile.
+Kunden: Maschinenbauer und Anlagenbetreiber mit 50 bis 500 Mitarbeitenden. Schreibe so, dass sie den Nutzen für ihren Betrieb schnell erkennen.
 Ton: sachlich, bodenständig, persönlich. Ansprache in der Sie-Form. Keine Superlative (kein "beste", "größte", "führend", "einzigartig" und Ähnliches).
 Verbotene Wörter, die nie vorkommen dürfen: revolutionär, Synergie, Gamechanger, ganzheitlich (auch nicht in gebeugter Form).
-Zielgruppe: Geschäftsführer und Einkaufsleiter von Maschinenbauern. Schreibe so, dass sie den Nutzen für ihren Betrieb schnell erkennen.`;
+Nenne Angaben zur Firma nur, wenn sie zum Artikel passen. Erfinde keine Referenzen, Kunden oder Zahlen zur Firma, die oben nicht stehen.`;
 const BANNED=/revolution|synergie|gamechanger|game-changer|ganzheitlich/i;
 const $=id=>document.getElementById(id);
 const TONES=["sehr sachlich","sachlich","ausgewogen","locker","sehr locker"];
@@ -115,8 +117,10 @@ $("go").onclick=async()=>{
    const ch=CHANNELS[i],ui=cards[i];ui.st.textContent="Wird geschrieben …";
    try{
     const prompt=`${PROFILE}\n\n${TONE_TXT[toneIdx()]} Die Sie-Form, das Verbot von Superlativen und die verbotenen Wörter gelten in jeder Stufe.\n\n${STYLE}\n\nAufgabe: ${ch.task}\n\nArtikel:\n"""\n${article.slice(0,20000)}\n"""`;
+    const bad=t=>BANNED.test(t)||(ch.id==="linkedin"&&t.trim().length>900);
     let r=await sample(prompt,{onText:({text})=>{ui.body.textContent=text;},cache:false});
-    if(BANNED.test(r.text)||(ch.id==="linkedin"&&r.text.trim().length>900)){ui.st.textContent="Wird überarbeitet …";r=await sample(prompt+"\n\nWICHTIG: Der Text verletzt eine Regel (verbotenes Wort oder zu lang). Schreibe ihn neu und halte alle Vorgaben ein, insbesondere die Zeichengrenze.",{onText:({text})=>{ui.body.textContent=text;},cache:false});}
+    for(let k=0;k<2&&bad(r.text);k++){ui.st.textContent="Wird überarbeitet …";r=await sample(prompt+"\n\nWICHTIG: Der Text verletzt eine Regel (verbotenes Wort oder zu lang). Schreibe ihn neu und halte alle Vorgaben ein, insbesondere die Zeichengrenze. Verwende keines der verbotenen Wörter.",{onText:({text})=>{ui.body.textContent=text;},cache:false});}
+    if(BANNED.test(r.text)){ui.body.textContent="";ui.st.textContent="Dieser Text enthielt ein Wort, das laut Firmenprofil nicht vorkommen darf, und wurde nicht angezeigt. Bitte drücken Sie den Knopf noch einmal.";ui.st.style.color="var(--err)";fails++;continue;}
     ui.body.textContent=r.text.trim();ui.st.remove();ui.b.disabled=false;
    }catch(e){fails++;ui.st.textContent=errText(e);ui.st.style.color="var(--err)";if(e&&e.code==="rate_limited")break;}
   }
