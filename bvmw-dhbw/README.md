@@ -9,9 +9,12 @@ Material für die BVMW-Veranstaltung zu KI-Agenten an der DHBW Mannheim am 15.12
 PowerPoint-Dateien zum Vortrag:
 
 - `KI-Agenten-Konzept-v2.pptx`: Konzept, zweite Fassung
-- `KI-Agenten-Konzept-v3.pptx`: Konzept, dritte Fassung (aktuell)
+- `KI-Agenten-Konzept-v3.pptx`: Konzept, dritte Fassung
+- `KI-Agenten-Konzept-v4.pptx`: Konzept, vierte Fassung mit QR-Code-Folie am Ende (aktuell)
 - `KI-Agenten-Vortrag-20min.pptx`: Vortrag mit 20 Minuten Länge
-- `KI-Agenten-Vortrag-20min-v3.pptx`: Vortrag mit 20 Minuten Länge, dritte Fassung (aktuell)
+- `KI-Agenten-Vortrag-20min-v3.pptx`: Vortrag mit 20 Minuten Länge, dritte Fassung
+- `KI-Agenten-Vortrag-20min-v4.pptx`: Vortrag mit 20 Minuten Länge, vierte Fassung mit QR-Code-Folie am Ende (aktuell)
+- `QR-Code-Download.png`: QR-Code auf die Ablage dieses Ordners im Repository (`bvmw-dhbw`, Zweig main)
 
 Eine Fassung v1 des Konzepts liegt nicht im Projekt vor.
 
