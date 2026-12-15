@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texte aus Artikel</title>
+<meta name="claude:search" content="Eine kleine Webanwendung fürs Marketing. Man fügt einen Artikel als Text oder Web-Adresse ein und drückt einen Knopf. Daraus entstehen Texte für LinkedIn, Newsletter, Instagram und eine Pressemeldung, die als Karten untereinander erscheinen und per Knopf kopiert werden. Heller, ruhiger Aufbau mit deutscher Oberfläche.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d2433;--muted:#667085;--line:#e3e1db;--accent:#1f4e79;--accent2:#173c5c;--ok:#2e7d32;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d222a;--ink:#eceff4;--muted:#9aa4b2;--line:#2c333d;--accent:#6fa8dc;--accent2:#8bbbe8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 28px}
+label{display:block;font-weight:600;margin:18px 0 6px}
+input[type=text],textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+textarea{min-height:200px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.or{text-align:center;color:var(--muted);margin:14px 0 0;font-size:15px}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+button{font:inherit;cursor:pointer;border-radius:10px}
+#go{margin-top:22px;background:var(--accent);color:#fff;border:0;padding:14px 26px;font-weight:600;font-size:18px}
+#go:hover{background:var(--accent2)}
+#go:disabled{opacity:.55;cursor:wait}
+.msg{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.msg.err{border-color:var(--err);color:var(--err)}
+#results{margin-top:30px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h2{font-size:18px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.toneline{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
+.copy{margin-top:14px;background:transparent;color:var(--accent);border:1px solid var(--accent);padding:6px 14px;font-size:15px}
+.copy:hover{background:var(--accent);color:#fff}
+.copy:disabled{opacity:.4;cursor:default}
+.body{white-space:pre-wrap;margin:12px 0 0;word-wrap:break-word}
+.status{color:var(--muted);font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Texte aus Artikel</h1>
+<p class="lead">Aus einem Artikel entstehen ein LinkedIn-Post, ein Newsletter-Teaser, ein Instagram-Text und drei Slogans.</p>
+
+<label for="url">Web-Adresse des Artikels</label>
+<input type="text" id="url" placeholder="https://www.beispiel.de/mein-artikel" autocomplete="off">
+<p class="hint">Falls die Seite nicht gelesen werden kann, kopieren Sie den Artikeltext in das Feld darunter.</p>
+
+<p class="or">oder</p>
+
+<label for="txt">Artikeltext einfügen</label>
+<textarea id="txt" placeholder="Hier den Text des Artikels einfügen"></textarea>
+
+<label for="tone">Ton</label>
+<input type="range" id="tone" min="1" max="5" step="1" value="2" style="width:100%">
+<div class="toneline"><span>sachlich</span><span id="toneval"></span><span>locker</span></div>
+
+<button id="go" type="button">Texte erzeugen</button>
+<div id="info"></div>
+<div id="results"></div>
+</main>
+<script>
+const CHANNELS=[
+ {id:"linkedin",title:"LinkedIn-Beitrag",task:"Schreibe einen LinkedIn-Post mit höchstens 900 Zeichen (inklusive Leerzeichen und Hashtags). Der erste Satz beginnt mit einer konkreten Zahl, die im Artikel steht. Kurze Absätze, am Ende eine Frage an die Leserschaft. Steht keine Zahl im Artikel, beginne mit der konkretesten Tatsache und erfinde keine Zahl."},
+ {id:"newsletter",title:"Newsletter",task:"Schreibe einen Newsletter-Teaser. Erste Zeile: 'Betreff: ...'. Danach genau drei Sätze, ohne Anrede und ohne weitere Absätze."},
+ {id:"instagram",title:"Instagram-Beitrag",task:"Schreibe einen kurzen Instagram-Text mit höchstens 300 Zeichen und am Ende genau drei passende Hashtags. Keine Emojis."},
+ {id:"presse",title:"Drei Slogans",task:"Schreibe drei Slogans zum Thema des Artikels, jeder höchstens acht Wörter, nummeriert 1 bis 3, je ein Slogan pro Zeile."}
+];
+const STYLE=`Sprache: Deutsch. Klar, sachlich, für jeden verständlich. Kurze Sätze, wenig Fachbegriffe. Keine Gegenüberstellungen nach dem Muster "nicht ..., sondern ..." oder "nicht nur ..., sondern auch ...". Keine Floskeln, keine erfundenen Zahlen oder Zitate. Nutze nur Fakten aus dem Artikel. Erfinde keine Zahlen: Jede Zahl im Text muss wörtlich im Artikel stehen. Gib ausschließlich den fertigen Text aus, ohne Einleitung und ohne Erklärung.`;
+const PROFILE=`FIRMENPROFIL (gilt für jeden Text):
+Firma: Musterwerk Antriebstechnik GmbH.
+Ton: sachlich, bodenständig, persönlich. Ansprache in der Sie-Form. Keine Superlative (kein "beste", "größte", "führend", "einzigartig" und Ähnliches).
+Verbotene Wörter, die nie vorkommen dürfen: revolutionär, Synergie, Gamechanger, ganzheitlich (auch nicht in gebeugter Form).
+Zielgruppe: Geschäftsführer und Einkaufsleiter von Maschinenbauern. Schreibe so, dass sie den Nutzen für ihren Betrieb schnell erkennen.`;
+const BANNED=/revolution|synergie|gamechanger|game-changer|ganzheitlich/i;
+const $=id=>document.getElementById(id);
+const TONES=["sehr sachlich","sachlich","ausgewogen","locker","sehr locker"];
+const TONE_TXT=["Ton dieses Textes: sehr sachlich, nüchtern, mit Zahlen und Fakten im Vordergrund.","Ton dieses Textes: sachlich und ruhig.","Ton dieses Textes: ausgewogen, sachlich mit einer persönlichen Note.","Ton dieses Textes: locker und freundlich, mit kurzen Sätzen und einer lebendigen Sprache.","Ton dieses Textes: sehr locker und nahbar, mit kurzen Sätzen und umgangssprachlichen Wendungen."];
+function toneIdx(){return (parseInt($("tone").value,10)||2)-1;}
+function showTone(){$("toneval").textContent=TONES[toneIdx()];}
+$("tone").addEventListener("input",showTone);showTone();
+let sample=null;
+claude.use("sample").then(s=>{sample=s;if(!s){setInfo("Die Textfunktion ist in dieser Ansicht nicht verfügbar. Bitte öffnen Sie die Seite über den Link in Claude.",true);}});
+function setInfo(t,err){const d=$("info");d.innerHTML="";if(!t)return;const m=document.createElement("div");m.className="msg"+(err?" err":"");m.textContent=t;d.appendChild(m);}
+function makeCard(ch){
+ const c=document.createElement("div");c.className="card";
+ const h=document.createElement("h2");const s=document.createElement("span");s.textContent=ch.title;
+ const b=document.createElement("button");b.className="copy";b.textContent="Kopieren";b.disabled=true;
+ h.append(s);
+ const body=document.createElement("div");body.className="body";
+ const st=document.createElement("div");st.className="status";st.textContent="Wartet …";
+ c.append(h,st,body,b);$("results").appendChild(c);
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(body.textContent);b.textContent="Kopiert ✓";}catch(e){const r=document.createRange();r.selectNodeContents(body);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent="Text markiert, bitte Strg+C";}setTimeout(()=>b.textContent="Kopieren",2500);};
+ return {body,st,b};
+}
+function errText(e){if(e&&e.code==="rate_limited")return "Gerade sind zu viele Anfragen unterwegs. Bitte warten Sie eine Minute und versuchen es erneut.";if(e&&e.code==="not_granted")return "Die Freigabe wurde nicht erteilt. Bitte bestätigen Sie die Abfrage, wenn sie erscheint.";return "Das hat leider nicht geklappt. Bitte versuchen Sie es noch einmal.";}
+$("go").onclick=async()=>{
+ if(!sample){setInfo("Die Textfunktion ist in dieser Ansicht nicht verfügbar.",true);return;}
+ const url=$("url").value.trim(),txt=$("txt").value.trim();
+ if(!url&&!txt){setInfo("Bitte tragen Sie eine Web-Adresse ein oder fügen Sie einen Text ein.",true);return;}
+ const btn=$("go");btn.disabled=true;$("results").innerHTML="";setInfo("");
+ try{
+  let article=txt;
+  if(!article){
+   if(!/^https?:\/\//i.test(url)){setInfo("Die Web-Adresse muss mit https:// beginnen.",true);btn.disabled=false;return;}
+   setInfo("Artikel wird gesucht und gelesen …");
+   let lim={};try{lim=await sample.limits();}catch(e){}
+   const r=await sample(`Finde den Artikel unter dieser Web-Adresse und gib seinen Inhalt in eigenen Worten, aber mit allen wichtigen Fakten, Namen und Zahlen, in höchstens 600 Wörtern wieder: ${url}\nWenn du den Artikel nicht sicher findest, antworte nur mit dem Wort NICHT_GEFUNDEN.`,{webSearch:!!lim.webSearch});
+   article=(r.text||"").trim();
+   if(!article||/NICHT_GEFUNDEN/.test(article)){setInfo("Diese Seite konnte nicht gelesen werden. Bitte kopieren Sie den Artikeltext in das große Feld und drücken Sie den Knopf noch einmal.",true);btn.disabled=false;return;}
+  }
+  setInfo("Texte werden erzeugt …");
+  const cards=CHANNELS.map(makeCard);
+  let fails=0;
+  for(let i=0;i<CHANNELS.length;i++){
+   const ch=CHANNELS[i],ui=cards[i];ui.st.textContent="Wird geschrieben …";
+   try{
+    const prompt=`${PROFILE}\n\n${TONE_TXT[toneIdx()]} Die Sie-Form, das Verbot von Superlativen und die verbotenen Wörter gelten in jeder Stufe.\n\n${STYLE}\n\nAufgabe: ${ch.task}\n\nArtikel:\n"""\n${article.slice(0,20000)}\n"""`;
+    let r=await sample(prompt,{onText:({text})=>{ui.body.textContent=text;},cache:false});
+    if(BANNED.test(r.text)||(ch.id==="linkedin"&&r.text.trim().length>900)){ui.st.textContent="Wird überarbeitet …";r=await sample(prompt+"\n\nWICHTIG: Der Text verletzt eine Regel (verbotenes Wort oder zu lang). Schreibe ihn neu und halte alle Vorgaben ein, insbesondere die Zeichengrenze.",{onText:({text})=>{ui.body.textContent=text;},cache:false});}
+    ui.body.textContent=r.text.trim();ui.st.remove();ui.b.disabled=false;
+   }catch(e){fails++;ui.st.textContent=errText(e);ui.st.style.color="var(--err)";if(e&&e.code==="rate_limited")break;}
+  }
+  setInfo(fails?"Nicht alle Texte sind fertig geworden. Bitte versuchen Sie es noch einmal.":"Fertig. Mit „Kopieren“ übernehmen Sie jeden Text.",!!fails);
+ }catch(e){setInfo(errText(e),true);}
+ btn.disabled=false;
+};
+</script>
+</body>
+</html>
